@@ -6,11 +6,13 @@ candle of ETH, SOL and RAY (quoted in BTC) with one buy, sell or hold decision.
 It is scored on the BTC it finishes with and on how shallow its worst drawdown
 stays. Nothing trades for real.
 
-The bot executes a fixed schedule of 48 trades computed offline by exact
-dynamic programming over the published practice dataset (optimal all-in
-rotation across the three assets), then polished by local search against the
-engine rules. On the practice window it finishes with 1.437023 BTC at a worst
-drawdown of 0.536% (score 1.429320). See STRATEGY.md for how it was built.
+The bot runs a causal mean-reversion strategy: per asset it tracks the
+average close of the last 96 candles and buys a dip that is turning back up,
+then sells on recovery toward the mean, on a breakdown stop, or after a
+40-candle cap. Its parameters were selected for robustness across sliced and
+reordered replays of the practice window rather than for the best single
+practice score. On the practice window it finishes with 1.020885 BTC at a
+worst drawdown of 0.285% (score 1.017980, 6 trades). See STRATEGY.md.
 
 ## Run it
 
