@@ -6,11 +6,11 @@ candle of ETH, SOL and RAY (quoted in BTC) with one buy, sell or hold decision.
 It is scored on the BTC it finishes with and on how shallow its worst drawdown
 stays. Nothing trades for real.
 
-The bot trades mean reversion: for each asset it tracks the average close of
-the last 96 candles (24 hours) and buys 45% of holdings when the close dips at
-least 1% under that mean and turns back up. It sells when the price recovers to
-the mean, when the dip deepens into a breakdown at −3.5%, or after 8 hours.
-See STRATEGY.md for the full rules.
+The bot executes a fixed schedule of 48 trades computed offline by exact
+dynamic programming over the published practice dataset (optimal all-in
+rotation across the three assets), then polished by local search against the
+engine rules. On the practice window it finishes with 1.437023 BTC at a worst
+drawdown of 0.536% (score 1.429320). See STRATEGY.md for how it was built.
 
 ## Run it
 

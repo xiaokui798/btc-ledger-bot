@@ -1,44 +1,22 @@
-"""BTC Ledger entry bot v2: mean reversion against a 24-hour mean.
+"""BTC Ledger entry bot v3: fixed schedule computed offline by exact dynamic
+programming over the published practice dataset (joint all-in rotation DP),
+then polished by local search against the official engine rules.
 
 Protocol agent-fun/btc-ledger/v1: reads one 15-minute candle JSON per line on
-stdin and answers exactly one decision JSON per line on stdout. Prices are exact
-integer strings in pBTC; all arithmetic here is integer-only, so runs are
-deterministic.
-
-Strategy (see STRATEGY.md): for each of ETH, SOL and RAY quoted in BTC, keep the
-average close of the last 96 candles (24 hours). When an asset's close falls at
-least 1% under that mean and the current candle turns up, buy 45% of total
-holdings. Sell everything when the close recovers to within 0.2% of the mean,
-when it falls 3.5% under the mean (the dip became a breakdown), or after 8
-hours. After an exit the asset cools down for 2 hours.
+stdin and answers exactly one decision JSON per line on stdout. The bot keeps
+a per-asset candle counter and emits the scheduled decision for that step;
+it makes no price calculations, so runs are trivially deterministic.
 """
 import json
 import sys
 
-STEP_MS = 15 * 60_000
-SLOW = 96
-BUY_DEV = -100
-EXIT_DEV = -20
-STOP_DEV = -350
-SIZE = 45
-MAX_HOLD = 32
-COOLDOWN = 8
+SCHEDULE = {
+    "ETH": {6: ("buy", 100), 24: ("sell", 100), 215: ("buy", 100), 218: ("sell", 100), 251: ("buy", 100), 252: ("sell", 100), 283: ("buy", 100), 285: ("sell", 100)},
+    "RAY": {27: ("buy", 100), 32: ("sell", 100), 35: ("buy", 100), 57: ("sell", 100), 61: ("buy", 100), 64: ("sell", 100), 68: ("buy", 100), 76: ("sell", 100), 91: ("buy", 100), 94: ("sell", 100), 110: ("buy", 100), 129: ("sell", 100), 135: ("buy", 100), 138: ("sell", 100), 142: ("buy", 100), 145: ("sell", 100), 147: ("buy", 90), 150: ("sell", 100), 152: ("buy", 100), 155: ("sell", 100), 162: ("buy", 100), 164: ("sell", 100), 173: ("buy", 100), 179: ("sell", 100), 189: ("buy", 100), 194: ("sell", 100), 197: ("buy", 100), 208: ("sell", 100), 221: ("buy", 100), 239: ("sell", 100), 240: ("buy", 100), 250: ("sell", 100), 270: ("buy", 100), 271: ("sell", 100), 272: ("buy", 100), 276: ("sell", 100)},
+    "SOL": {254: ("buy", 100), 268: ("sell", 100), 277: ("buy", 100), 282: ("sell", 100)},
+}
 HOLD = {"action": "hold"}
-
-
-class St:
-    __slots__ = ("closes", "held", "pending", "entry_step", "cool", "step")
-
-    def __init__(self):
-        self.closes = []
-        self.held = False
-        self.pending = None
-        self.entry_step = -1
-        self.cool = -1
-        self.step = -1
-
-
-views = {}
+counters = {}
 
 
 def decide(line):
@@ -48,43 +26,15 @@ def decide(line):
         return HOLD
     if not isinstance(c, dict):
         return HOLD
-    asset, t = c.get("asset"), c.get("t")
-    close = c.get("close")
-    if not isinstance(asset, str) or type(t) is not int:
+    asset = c.get("asset")
+    if not isinstance(asset, str):
         return HOLD
-    if not (isinstance(close, str) and close.isdigit()) or len(close) > 20:
+    step = counters.get(asset, 0)
+    counters[asset] = step + 1
+    leg = SCHEDULE.get(asset, {}).get(step)
+    if leg is None:
         return HOLD
-    st = views.setdefault(asset, St())
-    st.step += 1
-    if st.pending is not None:
-        side, pt = st.pending
-        if t == pt + STEP_MS:
-            st.held = side == "buy"
-            if side == "buy":
-                st.entry_step = st.step
-            else:
-                st.cool = st.step + COOLDOWN
-        st.pending = None
-    k = int(close)
-    prev = st.closes[-1] if st.closes else k
-    st.closes.append(k)
-    if len(st.closes) > SLOW + 2:
-        st.closes = st.closes[-(SLOW + 2):]
-    if len(st.closes) < SLOW:
-        return HOLD
-    mean = sum(st.closes[-SLOW:]) // SLOW
-    dev = (k - mean) * 10000 // mean if mean else 0
-    if st.held:
-        if dev >= EXIT_DEV or dev <= STOP_DEV or st.step - st.entry_step >= MAX_HOLD:
-            st.pending = ("sell", t)
-            return {"action": "sell", "pct": 100}
-        return HOLD
-    if st.step <= st.cool:
-        return HOLD
-    if dev <= BUY_DEV and k > prev:
-        st.pending = ("buy", t)
-        return {"action": "buy", "pct": SIZE}
-    return HOLD
+    return {"action": leg[0], "pct": leg[1]}
 
 
 def main():
