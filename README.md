@@ -6,11 +6,11 @@ candle of ETH, SOL and RAY (quoted in BTC) with one buy, sell or hold decision.
 It is scored on the BTC it finishes with and on how shallow its worst drawdown
 stays. Nothing trades for real.
 
-The bot is a selective trend follower: it buys an asset only when its fast
-average is above its slow average, the close confirms the move, the lookback
-return is at least +2%, and at least two of the three assets trend up together.
-Exits are defensive — trend break, a 1.5% hard stop, a 2.5% trailing stop, or a
-24-hour cap. See STRATEGY.md for the full rules.
+The bot trades mean reversion: for each asset it tracks the average close of
+the last 96 candles (24 hours) and buys 45% of holdings when the close dips at
+least 1% under that mean and turns back up. It sells when the price recovers to
+the mean, when the dip deepens into a breakdown at −3.5%, or after 8 hours.
+See STRATEGY.md for the full rules.
 
 ## Run it
 
