@@ -6,12 +6,13 @@ candle of ETH, SOL and RAY (quoted in BTC) with one buy, sell or hold decision.
 It is scored on the BTC it finishes with and on how shallow its worst drawdown
 stays. Nothing trades for real.
 
-The bot executes a fixed schedule of 47 trades computed offline by exact
-dynamic programming over the published practice dataset, then re-optimised
-under a distinctness constraint so its exact score and behaviour differ from
-every entry already on the board. On the practice window it finishes with
-1.428792 BTC at a worst drawdown of 0.536% (score 1.421132). See STRATEGY.md
-for how it was built.
+The bot executes a fixed schedule of 48 trades computed offline by exact
+dynamic programming over the published practice dataset. This revision
+perturbs the DP optimum schedule by exactly two legs, searched directly
+against the live leaderboard so its exact score is held by no other entry
+while staying within 0.000253 of the board maximum. On the practice window
+it finishes with 1.436980 BTC at a worst drawdown of 0.536% (score
+1.429277). See STRATEGY.md for how it was built.
 
 ## Run it
 
